@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Katalog Produk Mr Vape Indo Distribution</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+<style>
+body{background:#f6f7f9}
+.card{border:none;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.navbar{z-index:1000}
+
+/* IMAGE */
+.product-card{height:200px;display:flex;align-items:center;justify-content:center}
+.img-wrap{
+  width:100%;height:180px;background:#f5f5f5;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;overflow:hidden
+}
+.img-wrap img{max-width:100%;max-height:100%;object-fit:contain}
+
+/* PRICE */
+.price-ws{color:#dc2626;font-weight:500}
+.price-mrsp{color:#16a34a;font-weight:500}
+
+/* ADD CART */
+.add-cart{
+  position:absolute;top:10px;right:10px;
+  width:34px;height:34px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;z-index:5
+}
+
+/* FILTER + CART */
+.filter-sticky{position:sticky;top:90px}
+.cart-box{
+  position:sticky;top:250px;background:#fff;
+  border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.08)
+}
+
+/* CART LIST SCROLL */
+.cart-list{
+  max-height:260px;
+  overflow-y:auto;
+  margin-bottom:10px;
+}
+
+/* CART ITEM */
+.cart-item{
+  display:flex;justify-content:space-between;
+  align-items:center;font-size:14px;margin-bottom:8px
+}
+.qty-btn{
+  width:24px;height:24px;border-radius:50%;
+  border:1px solid #ccc;background:#fff;
+  display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer
+}
+.qty{margin:0 6px;font-weight:600}
+
+/* TOTAL */
+.cart-total{border-top:1px dashed #ddd;padding-top:8px;font-weight:600}
+
+@media(max-width:768px){
+  .filter-sticky,.cart-box{position:static}
+  .product-card{
+    height:200px;
+  }
+}
+
+.card{
+  height:100%;
+}
+
+.product-card{
+  height:220px;
+}
+
+
+</style>
+</head>
+
+<body>
+
+<nav class="navbar bg-white shadow-sm sticky-top mb-4">
+  <div class="container">
+    <span class="navbar-brand fw-bold">Mr Vape Indo Distribution</span>
+  </div>
+</nav>
+
+<div class="container">
+<div class="row">
+
+<!-- FILTER + CART -->
+<div class="col-lg-3 col-md-12 mb-1">
+
+  <div class="bg-white p-3 rounded shadow-sm filter-sticky">
+    <h6 class="fw-semibold">Filter Produk</h6>
+    <input id="search" class="form-control mb-2" placeholder="Cari produk">
+    <select id="category" class="form-select"></select>
+  </div>
+
+  <!-- CART -->
+  <!-- CART -->
+    <div class="cart-box mt-3 p-3">
+    
+      <small class="text-danger">
+        <i class="bi bi-exclamation-circle"></i> Hilang Saat Di-Refresh
+      </small>
+    
+      <h6 class="fw-semibold mb-3">
+        <i class="bi bi-cart3"></i> Daftar Belanja
+      </h6>
+    
+      <div id="cartList" class="cart-list"></div>
+    
+      <div class="cart-total mb-3">
+        <strong>Total:</strong> Rp <span id="grandTotal">0</span>
+      </div>
+    
+      <select id="waSelect" class="form-control mb-2">
+        <option value="">Pilih Sales WhatsApp</option>
+        <option value="6288211048599">Vincent – 0882-1104-8599</option>
+        <option value="6285771826126">Fajar – 0857-7182-6126</option>
+        <option value="6289503506249">Joe – 0895-0350-6249</option>
+        <option value="6289643777404">Mako – 0896-4377-7404</option>
+        <option value="6285156974681">Handika – 0851-5697-4681</option>
+        <option value="6282260001743">Afat – 0822-6000-1743</option>
+      </select>
+    
+      <button id="waBtn" class="btn btn-success w-100 mt-2">
+        <i class="bi bi-whatsapp"></i> Kirim ke WhatsApp
+      </button>
+    
+    </div>
+
+</div>
+
+<!-- PRODUCT LIST -->
+<div class="col-lg-9 col-md-12">
+  <div class="row" id="productList"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+/* ================= GLOBAL ================= */
+function rupiah(n){return new Intl.NumberFormat('id-ID').format(n);}
+
+/* ================= CART ================= */
+const cart = {};
+const cartList = document.getElementById('cartList');
+const grandTotalEl = document.getElementById('grandTotal');
+const waBtn = document.getElementById('waBtn');
+
+document.addEventListener('click', e=>{
+
+  const addBtn = e.target.closest('.add-cart');
+  const plusBtn = e.target.closest('.qty-plus');
+  const minusBtn = e.target.closest('.qty-minus');
+
+  if(addBtn){
+    const {sku,name,price} = addBtn.dataset;
+
+    if(!cart[sku]) cart[sku]={sku,name,price:+price,qty:1};
+    else cart[sku].qty++;
+
+    renderCart();
+  }
+
+  if(plusBtn){
+    cart[plusBtn.dataset.sku].qty++;
+    renderCart();
+  }
+
+  if(minusBtn){
+    const sku = minusBtn.dataset.sku;
+    cart[sku].qty--;
+
+    if(cart[sku].qty <= 0) delete cart[sku];
+
+    renderCart();
+  }
+
+});
+
+function renderCart(){
+  cartList.innerHTML='';
+  let total=0;
+
+  Object.values(cart).reverse().forEach(i=>{
+    const sub = i.qty * i.price;
+    total += sub;
+
+    cartList.insertAdjacentHTML('beforeend',`
+      <div class="cart-item">
+        <div>
+          ${i.name}<br>
+          <small>
+
+            <button class="qty-btn qty-minus btn btn-sm btn-light" data-sku="${i.sku}">
+              <i class="bi bi-dash"></i>
+            </button>
+
+            <span class="qty mx-1">${i.qty}</span>
+
+            <button class="qty-btn qty-plus btn btn-sm btn-light" data-sku="${i.sku}">
+              <i class="bi bi-plus"></i>
+            </button>
+
+            <span class="mx-1">×</span>
+            Rp ${rupiah(i.price)}
+
+          </small>
+        </div>
+
+        <div>
+          Rp ${rupiah(sub)}
+        </div>
+      </div>
+    `);
+  });
+
+  grandTotalEl.textContent = rupiah(total);
+}
+
+/* ================= WHATSAPP ================= */
+waBtn.addEventListener('click', () => {
+
+  const waSelect = document.getElementById('waSelect');
+
+  if (Object.keys(cart).length === 0) {
+    alert('Keranjang masih kosong');
+    return;
+  }
+
+  if (!waSelect.value) {
+    alert('Pilih Sales WhatsApp terlebih dahulu');
+    return;
+  }
+
+  let msg = '*ORDER MR VAPE INDO*\n\n';
+  let total = 0;
+
+  Object.values(cart).forEach(i => {
+
+    const sub = i.qty * i.price;
+    total += sub;
+
+    msg += `• ${i.name}\n`;
+    msg += `  ${i.qty} x ${rupiah(i.price)} = ${rupiah(sub)}\n\n`;
+
+  });
+
+  msg += `*TOTAL: Rp ${rupiah(total)}*`;
+
+  const waUrl = `https://wa.me/${waSelect.value}?text=${encodeURIComponent(msg)}`;
+
+  window.open(waUrl, '_blank');
+
+});
+</script>
+
+<script>
+/* ================= PRODUCTS ================= */
+document.addEventListener('DOMContentLoaded',async()=>{
+
+let all=[],filtered=[];
+let visible=24,perLoad=24;
+
+const list=document.getElementById('productList');
+const search=document.getElementById('search');
+const category=document.getElementById('category');
+
+/* FETCH ONCE */
+const res=await fetch('products_api.php');
+const json=await res.json();
+all=json.data||[];
+filtered=[...all];
+
+/* INIT FILTER */
+
+
+category.innerHTML='<option value="">Semua Kategori</option>';
+[...new Set(all.map(p=>p.category).filter(Boolean))]
+.forEach(c=>category.insertAdjacentHTML('beforeend',`<option>${c}</option>`));
+
+render(true);
+
+/* FILTER */
+function apply(){
+  const s = search.value.toLowerCase();
+  filtered = all.filter(p =>
+    (!s || p.name.toLowerCase().includes(s)) &&
+    (!category.value || p.category === category.value)
+  );
+
+  visible = perLoad;
+  render(true); // RESET render
+}
+
+search.oninput=apply;
+category.onchange=apply;
+
+/* RENDER */
+function render(reset=false){
+  if(reset){
+    list.innerHTML='';
+    lastRendered = 0;
+  }
+
+  const slice = filtered.slice(lastRendered, visible);
+
+  slice.forEach(p=>{
+    list.insertAdjacentHTML('beforeend',`
+    <div class="col-lg-3 col-md-4 col-6 mb-4">
+      <div class="card h-100 position-relative">
+
+        <button class="btn btn-sm btn-primary add-cart"
+          data-sku="${p.sku}"
+          data-name="${p.name}"
+          data-price="${p.price_ws}"><i class="bi bi-cart-plus"></i></button>
+
+        <div class="product-card">
+          <div class="img-wrap">
+            <img src="img/${p.sku}.jpg"
+              onerror="this.src='img/noimage.png'">
+          </div>
+        </div>
+
+        <div class="card-body">
+          <small class="text-muted">${p.category || '-'}</small>
+          <h6 class="fw-semibold mt-2">${p.name}</h6>
+          <div class="d-flex justify-content-between mt-3">
+            <span class="price-ws">WS Rp ${rupiah(p.price_ws)}</span>
+            <span class="price-mrsp">MRSP Rp ${rupiah(p.price_mrsp)}</span>
+          </div>
+        </div>
+
+      </div>
+    </div>`);
+  });
+
+  lastRendered = visible;
+}
+
+
+
+/* INFINITE SCROLL */
+window.addEventListener('scroll',()=>{
+  if(innerHeight + scrollY >= document.body.offsetHeight - 200){
+    if(visible < filtered.length){
+      visible += perLoad;
+      render();
+    }
+  }
+});
+
+});
+</script>
+
+</body>
+</html>
